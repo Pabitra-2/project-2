@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Appointments</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #030508;
+            --panel: rgba(10,18,35,0.9);
+            --border: rgba(0,200,150,0.15);
+            --accent: #00c896;
+            --accent2: #ff9f2f;
+            --danger: #ff4d6d;
+            --text: #c8f0e8;
+            --dim: rgba(200,240,232,0.4);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: var(--bg);
+            min-height: 100vh;
+            color: var(--text);
+            overflow-x: hidden;
+        }
+
+        #bg-canvas {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,200,150,0.012) 2px, rgba(0,200,150,0.012) 4px);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .container {
+            position: relative;
+            z-index: 10;
+            padding: 32px 40px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 32px;
+            animation: slideDown 0.7s ease both;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .header-left { display: flex; align-items: center; gap: 16px; }
+
+        .header-icon {
+            width: 52px; height: 52px;
+            background: rgba(0,200,150,0.1);
+            border: 1px solid rgba(0,200,150,0.3);
+            border-radius: 3px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 24px;
+        }
+
+        h2 {
+            font-family: 'Orbitron', monospace;
+            font-size: 20px; font-weight: 900;
+            color: var(--accent);
+            letter-spacing: 4px;
+            text-shadow: 0 0 20px rgba(0,200,150,0.4);
+        }
+
+        .header-sub {
+            font-size: 11px; letter-spacing: 2px;
+            color: var(--dim); text-transform: uppercase; margin-top: 2px;
+        }
+
+        /* Filter bar */
+        .filter-bar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 24px;
+            animation: fadeUp 0.7s 0.1s ease both;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .filter-label {
+            font-size: 11px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--dim);
+        }
+
+        .filter-bar input[type="date"] {
+            padding: 10px 16px;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            color: var(--text);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.3s;
+            color-scheme: dark;
+        }
+
+        .filter-bar input[type="date"]:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 12px rgba(0,200,150,0.2);
+        }
+
+        .filter-btn {
+            padding: 10px 20px;
+            background: rgba(0,200,150,0.08);
+            border: 1px solid rgba(0,200,150,0.35);
+            border-radius: 3px;
+            color: var(--accent);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .filter-btn:hover {
+            background: rgba(0,200,150,0.18);
+            box-shadow: 0 0 14px rgba(0,200,150,0.25);
+        }
+
+        /* Table */
+        .table-wrap {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            overflow: hidden;
+            box-shadow: 0 0 40px rgba(0,0,0,0.5);
+            margin-bottom: 28px;
+            animation: fadeUp 0.7s 0.15s ease both;
+        }
+
+        table { width: 100%; border-collapse: collapse; }
+
+        thead {
+            background: rgba(0,200,150,0.06);
+            border-bottom: 1px solid rgba(0,200,150,0.2);
+        }
+
+        th {
+            padding: 16px 20px;
+            text-align: left;
+            font-family: 'Orbitron', monospace;
+            font-size: 10px; font-weight: 700;
+            letter-spacing: 3px; text-transform: uppercase;
+            color: var(--accent);
+        }
+
+        td {
+            padding: 14px 20px;
+            font-size: 14px;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+        }
+
+        tr:last-child td { border-bottom: none; }
+        tbody tr { transition: background 0.2s; }
+        tbody tr:hover td { background: rgba(0,200,150,0.05); }
+
+        .date-badge {
+            font-family: 'Orbitron', monospace;
+            font-size: 12px;
+            color: var(--accent2);
+        }
+
+        .edit-btn {
+            padding: 5px 14px;
+            background: rgba(255,159,47,0.1);
+            border: 1px solid rgba(255,159,47,0.4);
+            border-radius: 3px;
+            color: var(--accent2);
+            text-decoration: none;
+            font-size: 11px; font-weight: 600;
+            letter-spacing: 1.5px; text-transform: uppercase;
+            transition: all 0.25s;
+            display: inline-block;
+        }
+
+        .edit-btn:hover {
+            background: rgba(255,159,47,0.2);
+            box-shadow: 0 0 10px rgba(255,159,47,0.3);
+        }
+
+        .empty-row td {
+            text-align: center;
+            color: var(--dim);
+            padding: 40px;
+            font-style: italic;
+        }
+
+        /* Edit Form */
+        .edit-section {
+            background: var(--panel);
+            border: 1px solid rgba(0,200,150,0.2);
+            border-radius: 4px;
+            padding: 32px;
+            max-width: 520px;
+            box-shadow: 0 0 40px rgba(0,0,0,0.5), 0 0 20px rgba(0,200,150,0.08);
+            animation: fadeUp 0.7s 0.2s ease both;
+            position: relative;
+        }
+
+        .edit-section::before {
+            content: '';
+            position: absolute;
+            top: -1px; left: -1px;
+            width: 18px; height: 18px;
+            border-top: 2px solid var(--accent);
+            border-left: 2px solid var(--accent);
+        }
+
+        .edit-section::after {
+            content: '';
+            position: absolute;
+            bottom: -1px; right: -1px;
+            width: 18px; height: 18px;
+            border-bottom: 2px solid var(--accent);
+            border-right: 2px solid var(--accent);
+        }
+
+        .edit-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--accent);
+            letter-spacing: 3px;
+            margin-bottom: 24px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 10px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--dim);
+            margin-bottom: 8px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 11px 16px;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            color: var(--text);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .form-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 12px rgba(0,200,150,0.2);
+        }
+
+        select.form-input option { background: #0a1223; }
+
+        .submit-btn {
+            width: 100%;
+            padding: 13px;
+            background: rgba(0,200,150,0.1);
+            border: 1px solid var(--accent);
+            border-radius: 3px;
+            color: var(--accent);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .submit-btn::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: var(--accent);
+            transform: translateX(-100%);
+            transition: transform 0.3s;
+            z-index: -1;
+        }
+
+        .submit-btn:hover {
+            color: #000;
+            box-shadow: 0 0 20px rgba(0,200,150,0.4);
+        }
+
+        .submit-btn:hover::before { transform: translateX(0); }
+    </style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<div class="container">
+
+    <div class="header">
+        <div class="header-left">
+            <div class="header-icon">📅</div>
+            <div>
+                <h2>Appointments</h2>
+                <div class="header-sub">Schedule Management</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter -->
+    <form method="get" action="/patient/appointments">
+        <div class="filter-bar">
+            <div class="filter-label">Filter by Date</div>
+            <input type="date" name="date" th:value="${date}">
+            <button type="submit" class="filter-btn">Apply Filter</button>
+        </div>
+    </form>
+
+    <!-- Table -->
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Patient</th>
+                    <th>Doctor</th>
+                    <th>Date</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="a : ${appointments}">
+                    <td th:text="${a.patientName}"></td>
+                    <td th:text="${a.doctorName}"></td>
+                    <td><span class="date-badge" th:text="${a.date}"></span></td>
+                    <td>
+                        <a th:href="@{/patient/appointments(id=${a.id})}" class="edit-btn">Edit</a>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(appointments)}" class="empty-row">
+                    <td colspan="4">No appointments found</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Edit Form -->
+    <div class="edit-section" th:if="${appointment != null}">
+        <div class="edit-title">✏ Edit Appointment</div>
+
+        <form action="/patient/update-appointment" method="post">
+            <input type="hidden" name="id" th:value="${appointment.id}">
+
+            <div class="form-group">
+                <label class="form-label">Patient Name</label>
+                <input type="text" name="patientName" class="form-input" th:value="${appointment.patientName}">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Doctor</label>
+                <select name="doctorName" class="form-input">
+                    <option th:each="d : ${doctors}"
+                            th:value="${d.name}"
+                            th:text="${d.name}">
+                    </option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Date</label>
+                <input type="date" name="date" class="form-input" th:value="${appointment.date}" style="color-scheme:dark;">
+            </div>
+
+            <button type="submit" class="submit-btn">Update Appointment</button>
+        </form>
+    </div>
+
+</div>
+
+<script>
+const canvas = document.getElementById('bg-canvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+window.addEventListener('resize', () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; });
+
+const nodes = Array.from({length: 50}, () => ({
+    x: Math.random() * window.innerWidth,
+    y: Math.random() * window.innerHeight,
+    vx: (Math.random() - 0.5) * 0.4,
+    vy: (Math.random() - 0.5) * 0.4,
+    r: Math.random() * 2 + 1
+}));
+
+function draw() {
+    ctx.fillStyle = 'rgba(3,5,8,0.2)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    nodes.forEach(n => {
+        n.x += n.vx; n.y += n.vy;
+        if (n.x < 0 || n.x > canvas.width) n.vx *= -1;
+        if (n.y < 0 || n.y > canvas.height) n.vy *= -1;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0,200,150,0.5)';
+        ctx.fill();
+    });
+    nodes.forEach((n, i) => nodes.slice(i+1).forEach(n2 => {
+        const d = Math.hypot(n.x - n2.x, n.y - n2.y);
+        if (d < 130) {
+            ctx.beginPath();
+            ctx.moveTo(n.x, n.y);
+            ctx.lineTo(n2.x, n2.y);
+            ctx.strokeStyle = `rgba(0,200,150,${(1 - d/130) * 0.1})`;
+            ctx.lineWidth = 0.5;
+            ctx.stroke();
+        }
+    }));
+    requestAnimationFrame(draw);
+}
+draw();
+</script>
+</body>
+</html>

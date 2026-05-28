@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Manage Doctors</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #030508;
+            --panel: rgba(10,18,35,0.9);
+            --border: rgba(255,159,47,0.15);
+            --accent: #ff9f2f;
+            --accent-soft: rgba(255,159,47,0.1);
+            --danger: #ff4d6d;
+            --teal: #00c896;
+            --text: #f0e8d0;
+            --dim: rgba(240,232,208,0.4);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: var(--bg);
+            min-height: 100vh;
+            color: var(--text);
+            overflow-x: hidden;
+        }
+
+        #bg-canvas {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(255,159,47,0.01) 2px, rgba(255,159,47,0.01) 4px);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .container {
+            position: relative;
+            z-index: 10;
+            padding: 32px 40px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 36px;
+            animation: slideDown 0.7s ease both;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .header-icon {
+            width: 52px;
+            height: 52px;
+            background: rgba(255,159,47,0.1);
+            border: 1px solid rgba(255,159,47,0.3);
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        h2 {
+            font-family: 'Orbitron', monospace;
+            font-size: 20px;
+            font-weight: 900;
+            color: var(--accent);
+            letter-spacing: 4px;
+            text-shadow: 0 0 20px rgba(255,159,47,0.4);
+        }
+
+        .header-sub {
+            font-size: 11px;
+            letter-spacing: 2px;
+            color: var(--dim);
+            text-transform: uppercase;
+            margin-top: 2px;
+        }
+
+        .add-btn {
+            padding: 12px 28px;
+            background: rgba(255,159,47,0.08);
+            border: 1px solid var(--accent);
+            color: var(--accent);
+            text-decoration: none;
+            border-radius: 3px;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .add-btn::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: var(--accent);
+            transform: translateX(-100%);
+            transition: transform 0.3s ease;
+            z-index: -1;
+        }
+
+        .add-btn:hover { color: #000; box-shadow: 0 0 20px rgba(255,159,47,0.4); }
+        .add-btn:hover::before { transform: translateX(0); }
+
+        .table-wrap {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            overflow: hidden;
+            box-shadow: 0 0 40px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,159,47,0.04);
+            animation: fadeUp 0.7s 0.15s ease both;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        table { width: 100%; border-collapse: collapse; }
+
+        thead {
+            background: rgba(255,159,47,0.06);
+            border-bottom: 1px solid rgba(255,159,47,0.2);
+        }
+
+        th {
+            padding: 16px 20px;
+            text-align: left;
+            font-family: 'Orbitron', monospace;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--accent);
+        }
+
+        td {
+            padding: 14px 20px;
+            font-size: 14px;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+        }
+
+        tr:last-child td { border-bottom: none; }
+        tbody tr { transition: background 0.2s; }
+        tbody tr:hover td { background: rgba(255,159,47,0.04); }
+
+        .id-badge {
+            display: inline-block;
+            padding: 2px 10px;
+            background: rgba(255,159,47,0.08);
+            border: 1px solid rgba(255,159,47,0.2);
+            border-radius: 2px;
+            font-family: 'Orbitron', monospace;
+            font-size: 11px;
+            color: var(--accent);
+        }
+
+        .spec-badge {
+            display: inline-block;
+            padding: 3px 12px;
+            background: rgba(0,200,150,0.08);
+            border: 1px solid rgba(0,200,150,0.2);
+            border-radius: 20px;
+            font-size: 12px;
+            color: var(--teal);
+        }
+
+        .capacity {
+            font-family: 'Orbitron', monospace;
+            font-size: 13px;
+            color: var(--text);
+        }
+
+        .action-cell { display: flex; gap: 8px; }
+
+        .edit-btn {
+            padding: 5px 14px;
+            background: rgba(255,159,47,0.1);
+            border: 1px solid rgba(255,159,47,0.4);
+            border-radius: 3px;
+            color: var(--accent);
+            text-decoration: none;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            transition: all 0.25s;
+        }
+
+        .edit-btn:hover {
+            background: rgba(255,159,47,0.2);
+            box-shadow: 0 0 10px rgba(255,159,47,0.3);
+        }
+
+        .delete-btn {
+            padding: 5px 14px;
+            background: rgba(255,77,109,0.1);
+            border: 1px solid rgba(255,77,109,0.4);
+            border-radius: 3px;
+            color: var(--danger);
+            text-decoration: none;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            transition: all 0.25s;
+        }
+
+        .delete-btn:hover {
+            background: rgba(255,77,109,0.2);
+            box-shadow: 0 0 10px rgba(255,77,109,0.3);
+        }
+
+        .footer {
+            margin-top: 28px;
+            animation: fadeUp 0.7s 0.25s ease both;
+        }
+
+        .back {
+            font-size: 11px;
+            letter-spacing: 2px;
+            color: var(--dim);
+            text-decoration: none;
+            text-transform: uppercase;
+            transition: color 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .back:hover { color: var(--accent); }
+
+        .empty-row td {
+            text-align: center;
+            color: var(--dim);
+            padding: 40px;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<div class="container">
+
+    <div class="header">
+        <div class="header-left">
+            <div class="header-icon">👨‍⚕️</div>
+            <div>
+                <h2>Doctor Registry</h2>
+                <div class="header-sub">Manage Medical Staff</div>
+            </div>
+        </div>
+        <a th:href="@{/admin/add-doctor}" class="add-btn">➕ Add Doctor</a>
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Specialization</th>
+                    <th>Max Patients/Day</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="d : ${doctors}">
+                    <td><span class="id-badge" th:text="${d.id}"></span></td>
+                    <td th:text="${d.name}"></td>
+                    <td><span class="spec-badge" th:text="${d.specialization}"></span></td>
+                    <td><span class="capacity" th:text="${d.maxPatientsPerDay}"></span></td>
+                    <td>
+                        <div class="action-cell">
+                            <a th:href="@{'/admin/edit-doctor/' + ${d.id}}" class="edit-btn">Edit</a>
+                            <a th:href="@{'/admin/delete-doctor/' + ${d.id}}" class="delete-btn">Delete</a>
+                        </div>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(doctors)}" class="empty-row">
+                    <td colspan="5">No doctors registered yet</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="footer">
+        <a th:href="@{/admin/dashboard}" class="back">← Back to Dashboard</a>
+    </div>
+
+</div>
+
+<script>
+const canvas = document.getElementById('bg-canvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+window.addEventListener('resize', () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; });
+
+const nodes = Array.from({length: 50}, () => ({
+    x: Math.random() * window.innerWidth,
+    y: Math.random() * window.innerHeight,
+    vx: (Math.random() - 0.5) * 0.4,
+    vy: (Math.random() - 0.5) * 0.4,
+    r: Math.random() * 2 + 1
+}));
+
+function draw() {
+    ctx.fillStyle = 'rgba(3,5,8,0.2)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    nodes.forEach(n => {
+        n.x += n.vx; n.y += n.vy;
+        if (n.x < 0 || n.x > canvas.width) n.vx *= -1;
+        if (n.y < 0 || n.y > canvas.height) n.vy *= -1;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,159,47,0.5)';
+        ctx.fill();
+    });
+    nodes.forEach((n, i) => nodes.slice(i+1).forEach(n2 => {
+        const d = Math.hypot(n.x - n2.x, n.y - n2.y);
+        if (d < 130) {
+            ctx.beginPath();
+            ctx.moveTo(n.x, n.y);
+            ctx.lineTo(n2.x, n2.y);
+            ctx.strokeStyle = `rgba(255,159,47,${(1 - d/130) * 0.1})`;
+            ctx.lineWidth = 0.5;
+            ctx.stroke();
+        }
+    }));
+    requestAnimationFrame(draw);
+}
+draw();
+</script>
+</body>
+</html>
